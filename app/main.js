@@ -1,4 +1,6 @@
 import OpenAI from "openai";
+import * as fs from 'fs';
+
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -47,7 +49,15 @@ async function main() {
     throw new Error("no choices in response");
   }
 
-  console.error("Logs from your program will appear here!");
+  // console.error("Logs from your program will appear here!");
+	if (response.choices[0].message.tool_calls)
+	{
+		let tool =  response.choices[0].message.tool_calls[0];
+		let arg = JSON.parse(tool.function.arguments);
+		let content = fs.readFileSync(arg.file_path, 'utf8');
+		console.log(content)
+		return;
+	}
 
   console.log(response.choices[0].message.content);
 }
