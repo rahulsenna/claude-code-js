@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import * as fs from 'fs';
-
+import * as child_process from 'child_process';
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -59,6 +59,23 @@ async function main() {
 					required: ["file_path", "content"]
 				}
 			}
+		},
+		{
+			type: "function",
+			function: {
+				name: "Bash",
+				description: "Execute a shell command",
+				parameters: {
+					type: "object",
+					required: ["command"],
+					properties: {
+						command: {
+							type: "string",
+							description: "The command to execute"
+						}
+					}
+				}
+			}
 		}
 	];
 
@@ -86,6 +103,16 @@ async function main() {
 				args.content = fs.readFileSync(args.file_path, 'utf8');
 			else if (tool.function.name === "Write")
 				fs.writeFileSync(args.file_path, args.content, 'utf8');
+			else if (tool.function.name === "Bash")
+			{
+				try
+				{
+					args.content = child_process.execSync(args.command).toString();
+				} catch (err)
+				{
+					args.content = err.message;
+				}
+			}
 			
 			messages.push({ role: "tool", content: args.content, tool_call_id: tool.id });
 		});
