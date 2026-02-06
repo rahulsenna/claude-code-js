@@ -38,6 +38,27 @@ async function main() {
 					required: ["file_path"]
 				}
 			}
+		},
+		{
+			type: "function",
+			function: {
+				name: "Write",
+				description: "Write content to a file",
+				parameters: {
+					type: "object",
+					properties: {
+						file_path: {
+							type: "string",
+							description: "The path of the file to write to"
+						},
+						content: {
+							type: "string",
+							description: "The content to write to the file"
+						},
+					},
+					required: ["file_path", "content"]
+				}
+			}
 		}
 	];
 
@@ -61,8 +82,12 @@ async function main() {
 
 		resp_msg.tool_calls.forEach(tool => {
 			let args = JSON.parse(tool.function.arguments);
-			let content = fs.readFileSync(args.file_path, 'utf8');
-			messages.push({ role: "tool", content: content, tool_call_id: tool.id });
+			if (tool.function.name === "Read")
+				args.content = fs.readFileSync(args.file_path, 'utf8');
+			else if (tool.function.name === "Write")
+				fs.writeFileSync(args.file_path, args.content, 'utf8');
+			
+			messages.push({ role: "tool", content: args.content, tool_call_id: tool.id });
 		});
 
 		response = await client.chat.completions.create({
